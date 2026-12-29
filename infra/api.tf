@@ -30,11 +30,20 @@ resource "aws_apigatewayv2_integration" "kv" {
   payload_format_version = "2.0"
 }
 
+locals {
+  # Todas van a la misma Lambda; la identidad sale del JWT.
+  api_routes = [
+    "GET /kv/{key}", "PUT /kv/{key}", "DELETE /kv/{key}",
+    "GET /couple/kv/{key}", "PUT /couple/kv/{key}", "DELETE /couple/kv/{key}",
+    "GET /couple", "POST /couples", "POST /couples/join",
+  ]
+}
+
 resource "aws_apigatewayv2_route" "kv" {
-  for_each = toset(["GET", "PUT", "DELETE"])
+  for_each = toset(local.api_routes)
 
   api_id             = aws_apigatewayv2_api.main.id
-  route_key          = "${each.key} /kv/{key}"
+  route_key          = each.key
   target             = "integrations/${aws_apigatewayv2_integration.kv.id}"
   authorization_type = "JWT"
   authorizer_id      = aws_apigatewayv2_authorizer.cognito.id
@@ -50,4 +59,18 @@ resource "aws_apigatewayv2_stage" "default" {
     throttling_burst_limit = 20
     throttling_rate_limit  = 10
   }
+}
+
+# Las tres rutas /kv existían con claves "GET", "PUT" y "DELETE": son las mismas, no se recrean.
+moved {
+  from = aws_apigatewayv2_route.kv["GET"]
+  to   = aws_apigatewayv2_route.kv["GET /kv/{key}"]
+}
+moved {
+  from = aws_apigatewayv2_route.kv["PUT"]
+  to   = aws_apigatewayv2_route.kv["PUT /kv/{key}"]
+}
+moved {
+  from = aws_apigatewayv2_route.kv["DELETE"]
+  to   = aws_apigatewayv2_route.kv["DELETE /kv/{key}"]
 }

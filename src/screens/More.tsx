@@ -4,6 +4,8 @@ import { experiences, recipes, roles } from '../content/catalog'
 import { allowed, pick } from '../logic/rules'
 import { usePersisted } from '../store/usePersisted'
 import { authEnabled, logout } from '../auth/cognito'
+import { isCoupled } from '../store/store'
+import { PAIR_SKIP_KEY } from '../auth/AuthGate'
 
 type Sub = 'citas' | 'mazos' | 'boveda' | 'recetas'
 
@@ -242,6 +244,18 @@ export default function More({ onReset }: { onReset: () => void }) {
       {sub === 'mazos' && <Decks />}
       {sub === 'boveda' && <Vault />}
       {sub === 'recetas' && <Recipes />}
+      {authEnabled && !isCoupled() && (
+        <button
+          className="link"
+          style={{ alignSelf: 'center', marginTop: 10 }}
+          onClick={() => {
+            localStorage.removeItem(PAIR_SKIP_KEY) // vuelve a mostrar la pantalla de emparejar
+            location.reload()
+          }}
+        >
+          Conectar con el móvil de mi pareja
+        </button>
+      )}
       {authEnabled && (
         <button className="link" style={{ alignSelf: 'center', marginTop: 10 }} onClick={logout}>
           Cerrar sesión

@@ -1,14 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { authEnabled, currentSub, handleRedirect, hasSession, login } from './cognito'
-import { store } from '../store/store'
+import { setCoupled, store } from '../store/store'
 import { uploadLocalData } from '../store/migrate'
+import { getCouple, type CoupleInfo } from '../store/couple'
+import Pairing from './Pairing'
 
-type Phase = 'checking' | 'signedOut' | 'syncing' | 'ready'
+type Phase = 'checking' | 'signedOut' | 'syncing' | 'pairing' | 'ready'
+
+/** «Ahora no» en la pantalla de emparejar (fuera del prefijo `sintonia:`: no se sube a la API). */
+export const PAIR_SKIP_KEY = 'sintonia-pair-skip'
 
 /** Sin backend configurado deja pasar directamente (modo solo-dispositivo de siempre). */
 export default function AuthGate({ children }: { children: ReactNode }) {
   const [phase, setPhase] = useState<Phase>(authEnabled ? 'checking' : 'ready')
   const [error, setError] = useState<string>()
+  const [couple, setCouple] = useState<CoupleInfo>()
 
   useEffect(() => {
     if (!authEnabled) return
@@ -19,8 +25,14 @@ export default function AuthGate({ children }: { children: ReactNode }) {
         if (!hasSession()) return alive && setPhase('signedOut')
         setPhase('syncing')
         const sub = currentSub()
-        if (sub) await uploadLocalData(store, sub)
-        if (alive) setPhase('ready')
+        if (sub) await uploadLocalData(store, sub) // aún sin pareja: va a los datos del usuario
+        const info = await getCouple()
+        if (!alive) return
+        setCouple(info)
+        setCoupled(!!info)
+        // Mientras la pareja no se ha unido, se vuelve a enseñar el código al entrar.
+        const pending = info ? info.members < 2 : !localStorage.getItem(PAIR_SKIP_KEY)
+        setPhase(pending ? 'pairing' : 'ready')
       } catch (e) {
         if (!alive) return
         setError((e as Error).message)
@@ -33,6 +45,21 @@ export default function AuthGate({ children }: { children: ReactNode }) {
   }, [])
 
   if (phase === 'ready') return <>{children}</>
+  if (phase === 'pairing')
+    return (
+      <Pairing
+        info={couple}
+        onPaired={(info) => {
+          setCoupled(true)
+          setCouple(info)
+          setPhase('ready')
+        }}
+        onSkip={() => {
+          localStorage.setItem(PAIR_SKIP_KEY, new Date().toISOString())
+          setPhase('ready')
+        }}
+      />
+    )
 
   return (
     <div className="setup">

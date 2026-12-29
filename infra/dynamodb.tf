@@ -19,6 +19,12 @@ resource "aws_dynamodb_table" "main" {
   # Cifrado en reposo: DynamoDB cifra siempre; sin bloque server_side_encryption usa la clave
   # propiedad de AWS (sin coste). Una CMK de KMS costaría ~1 $/mes.
 
+  # Los códigos de invitación (CODE#...) caducan solos.
+  ttl {
+    attribute_name = "ttl"
+    enabled        = true
+  }
+
   point_in_time_recovery {
     enabled = true
   }

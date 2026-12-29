@@ -13,8 +13,15 @@ export function usePersisted<T>(key: string, initial: T) {
       if (v !== undefined) setValue(v)
       setReady(true)
     })
+    // Con dos móviles, la pareja puede haber cambiado algo: recargar al volver a la app.
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return
+      store.get<T>(key).then((v) => alive && v !== undefined && setValue(v)).catch(() => {})
+    }
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       alive = false
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [key])
 

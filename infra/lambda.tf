@@ -32,15 +32,16 @@ data "aws_iam_policy_document" "kv" {
     resources = ["${aws_cloudwatch_log_group.kv.arn}:*"]
   }
 
-  # Solo las filas de usuario (USER#...). La Lambda además fija el pk al `sub` del JWT.
+  # Filas de usuario, pareja e invitaciones. La Lambda fija el pk a partir del `sub` del JWT
+  # y comprueba la pertenencia a la pareja antes de tocar COUPLE#...
   statement {
     sid       = "KvItems"
-    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+    actions   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem", "dynamodb:UpdateItem"]
     resources = [aws_dynamodb_table.main.arn]
     condition {
       test     = "ForAllValues:StringLike"
       variable = "dynamodb:LeadingKeys"
-      values   = ["USER#*"]
+      values   = ["USER#*", "COUPLE#*", "CODE#*"]
     }
   }
 }
@@ -83,5 +84,5 @@ resource "aws_lambda_permission" "kv_api" {
   action        = "lambda:InvokeFunction"
   function_name = aws_lambda_function.kv.function_name
   principal     = "apigateway.amazonaws.com"
-  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*/kv/{key}"
+  source_arn    = "${aws_apigatewayv2_api.main.execution_arn}/*/*"
 }

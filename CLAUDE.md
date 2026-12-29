@@ -34,6 +34,10 @@ Hecho y desplegado (cuenta 854907117229, Terraform bloqueado a ella): DynamoDB, 
 (managed login en español, `infra/branding.tf`), HTTP API + JWT, Lambda `/kv/{key}`, presupuesto `sintonia-monthly`.
 Estado de Terraform en S3 (`sintonia-tfstate-854907117229`). Frontend con login Cognito (`src/auth/`) y subida
 única de datos locales; variables `VITE_*` como variables del repo de GitHub. Usuarios: los dos de la pareja.
-Falta: matching de la Matriz en servidor, datos compartidos de pareja, mazos programados y push.
+Pareja (desplegado en AWS): emparejamiento por código (`POST /couples`,
+`POST /couples/join`, `GET /couple`) y datos compartidos en `/couple/kv/{key}`; las claves de `SHARED_KEYS`
+(`src/store/store.ts`) van a COUPLE#<id> cuando hay pareja. Pantalla `src/auth/Pairing.tsx`.
+Falta: matching de la Matriz en servidor (hoy se comparte cifrada con PIN y se revela con los dos PIN en un móvil),
+mazos programados y push.
 Costes: sin alarmas de CloudWatch (la cuenta ya está cerca del límite gratuito de 10); alerta de coste con
 AWS Budgets sin acciones; logs de Lambda con retención de 14 días; todo etiquetado `project=sintonia`.
