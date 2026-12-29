@@ -36,6 +36,7 @@ locals {
     "GET /kv/{key}", "PUT /kv/{key}", "DELETE /kv/{key}",
     "GET /couple/kv/{key}", "PUT /couple/kv/{key}", "DELETE /couple/kv/{key}",
     "GET /couple", "POST /couples", "POST /couples/join",
+    "GET /couple/matrix", "PUT /couple/matrix",
   ]
 }
 

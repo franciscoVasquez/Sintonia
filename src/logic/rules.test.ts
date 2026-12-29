@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allowed, deepUnlocked, isMatch, matches, parity, weekKey } from './rules'
+import { allowed, deepUnlocked, isMatch, matchPositives, matches, parity, positives, weekKey } from './rules'
 
 describe('parity', () => {
   it('usa el nivel más bajo', () => {
@@ -45,5 +45,16 @@ describe('motor de coincidencias', () => {
 describe('weekKey', () => {
   it('agrupa lunes y domingo en la misma semana', () => {
     expect(weekKey(new Date(2026, 11, 14))).toBe(weekKey(new Date(2026, 11, 20)))
+  })
+})
+
+describe('matching de servidor', () => {
+  it('positives solo deja Sí y Curioso: los «No» no salen del móvil', () => {
+    expect(positives({ a: 'yes', b: 'no', c: 'curious' }).sort()).toEqual(['a', 'c'])
+  })
+  it('matchPositives equivale a matches() sobre las respuestas completas', () => {
+    const a = { x: 'yes', y: 'no', z: 'curious', w: 'yes' } as const
+    const b = { x: 'curious', y: 'yes', z: 'curious', w: 'no' } as const
+    expect(matchPositives(positives(a), positives(b)).sort()).toEqual(matches(a, b).sort())
   })
 })

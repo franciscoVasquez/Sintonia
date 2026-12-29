@@ -4,6 +4,8 @@
 //   GET  /couple                     ¿tengo pareja? → { coupleId, members, code? } | 404
 //   POST /couples                    crea la pareja y su código de invitación (idempotente)
 //   POST /couples/join { code }      se une a la pareja del código
+//   GET  /couple/matrix              ¿quién ha respondido la Matriz? (nunca el contenido)
+//   PUT  /couple/matrix { positives } mis Sí/Curioso; si ya respondieron los dos, actualiza el muro
 // La identidad sale SIEMPRE del `sub` del JWT; nunca de la URL ni del cuerpo.
 import { randomBytes, randomUUID } from 'node:crypto'
 import { DynamoDBClient, TransactionCanceledException } from '@aws-sdk/client-dynamodb'
@@ -27,6 +29,7 @@ import {
   normalizeCode,
   userCoupleKey,
 } from './coupleCore.ts'
+import { parsePositives, userMatrixKey, wall } from './matrixCore.ts'
 
 const TABLE = process.env.TABLE_NAME!
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -142,6 +145,52 @@ async function joinCouple(sub: string, body: string | undefined, isBase64: boole
   return getCouple(sub)
 }
 
+/** Miembros de mi pareja: yo y, si ya se unió, el otro. */
+async function members(coupleId: string): Promise<string[]> {
+  const { Item } = await db.send(new GetCommand({ TableName: TABLE, Key: coupleMetaKey(coupleId) }))
+  return (Item?.members as string[] | undefined) ?? []
+}
+
+async function matrixOf(sub: string, coupleId: string): Promise<string[] | undefined> {
+  const { Item } = await db.send(new GetCommand({ TableName: TABLE, Key: userMatrixKey(sub) }))
+  // Respuestas de otra pareja anterior no cuentan.
+  return Item && Item.coupleId === coupleId ? (Item.positives as string[]) : undefined
+}
+
+async function matrixStatus(sub: string, coupleId: string) {
+  const partner = (await members(coupleId)).find((m) => m !== sub)
+  const mine = await matrixOf(sub, coupleId)
+  const theirs = partner ? await matrixOf(partner, coupleId) : undefined
+  return { mine, theirs, status: { mineSubmitted: !!mine, partnerSubmitted: !!theirs, partnerJoined: !!partner } }
+}
+
+async function putMatrix(sub: string, coupleId: string, ev: Ev): Promise<Res> {
+  const body = checkBody(ev.body, ev.isBase64Encoded)
+  if (!body.ok) return json(body.status, { message: body.message })
+  const parsed = parsePositives(JSON.parse(body.json))
+  if (!parsed.ok) return json(400, { message: parsed.message })
+
+  const now = new Date()
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { ...userMatrixKey(sub), coupleId, positives: parsed.positives, updatedAt: now.toISOString() },
+    }),
+  )
+  const { theirs, status } = await matrixStatus(sub, coupleId)
+  if (!theirs) return json(200, status)
+
+  // Los dos han respondido: solo la intersección llega al muro compartido (clave `matches`).
+  const w = wall(parsed.positives, theirs, now)
+  await db.send(
+    new PutCommand({
+      TableName: TABLE,
+      Item: { ...coupleKvKey(coupleId, 'matches'), data: JSON.stringify(w), updatedAt: now.toISOString() },
+    }),
+  )
+  return json(200, { ...status, matches: w })
+}
+
 async function kv(method: string, Key: { pk: string; sk: string }, ev: Ev): Promise<Res> {
   switch (method) {
     case 'GET': {
@@ -184,6 +233,12 @@ export async function handler(event: Ev): Promise<Res> {
         const coupleId = await myCoupleId(sub)
         if (!coupleId) return json(409, { message: 'Sin pareja' })
         return await kv(method, coupleKvKey(coupleId, key), event)
+      }
+      case '/couple/matrix': {
+        const coupleId = await myCoupleId(sub)
+        if (!coupleId) return json(409, { message: 'Sin pareja' })
+        if (method === 'PUT') return await putMatrix(sub, coupleId, event)
+        return json(200, (await matrixStatus(sub, coupleId)).status)
       }
       case '/couple':
         return await getCouple(sub)

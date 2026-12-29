@@ -46,6 +46,17 @@ export function isMatch(a?: Rating, b?: Rating): boolean {
   return ok(a) && ok(b)
 }
 
+/** Lo único que sale del móvil en el matching de servidor: las ideas con Sí o Curioso (nunca los «No»). */
+export function positives(answers: Record<string, Rating>): string[] {
+  return Object.keys(answers).filter((k) => isMatch(answers[k], answers[k]))
+}
+
+/** Coincidencias a partir de las listas de positivos de cada uno (lo que guarda el servidor). */
+export function matchPositives(a: string[], b: string[]): string[] {
+  const asRatings = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, 'yes' as Rating]))
+  return matches(asRatings(a), asRatings(b))
+}
+
 export function matches(
   a: Record<string, Rating>,
   b: Record<string, Rating>,

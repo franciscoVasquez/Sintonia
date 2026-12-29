@@ -37,7 +37,9 @@ Estado de Terraform en S3 (`sintonia-tfstate-854907117229`). Frontend con login 
 Pareja (desplegado en AWS): emparejamiento por código (`POST /couples`,
 `POST /couples/join`, `GET /couple`) y datos compartidos en `/couple/kv/{key}`; las claves de `SHARED_KEYS`
 (`src/store/store.ts`) van a COUPLE#<id> cuando hay pareja. Pantalla `src/auth/Pairing.tsx`.
-Falta: matching de la Matriz en servidor (hoy se comparte cifrada con PIN y se revela con los dos PIN en un móvil),
-mazos programados y push.
+Matriz en servidor (desplegado): con pareja, cada uno envía solo sus Sí/Curioso a `PUT /couple/matrix`
+(los «No» no salen del móvil); el servidor guarda esa lista en USER#<sub> MATRIX y escribe solo la intersección
+en la clave compartida `matches`. Respuestas completas cifradas con PIN en la clave privada `matrix-mine`.
+Falta: mazos programados, push y salir de una pareja.
 Costes: sin alarmas de CloudWatch (la cuenta ya está cerca del límite gratuito de 10); alerta de coste con
 AWS Budgets sin acciones; logs de Lambda con retención de 14 días; todo etiquetado `project=sintonia`.

@@ -31,3 +31,16 @@ export async function mergeIntoCouple(
   }
   return copied
 }
+
+export interface MatrixStatus {
+  mineSubmitted: boolean
+  partnerSubmitted: boolean
+  partnerJoined: boolean
+  /** Solo cuando ya han respondido los dos: el muro recalculado. */
+  matches?: { ids: string[]; at: string }
+}
+
+export const getMatrixStatus = () => apiFetch<MatrixStatus>('/couple/matrix')
+/** Envía solo los Sí/Curioso: los «No» no salen del móvil. */
+export const submitMatrix = async (positives: string[]) =>
+  (await apiFetch<MatrixStatus>('/couple/matrix', 'PUT', { positives }))!
