@@ -6,6 +6,7 @@ Región `eu-south-2`. Todo etiquetado `project=sintonia`. La web sigue en GitHub
 |---|---|
 | `dynamodb.tf` | Tabla única `sintonia` (pk/sk, bajo demanda, PITR, protección de borrado) |
 | `cognito.tf` | User pool por correo, dominio de login, cliente SPA (código + PKCE, sin secreto) |
+| `branding.tf` | Diseño del login de Cognito (managed login) con la paleta y el logo de la app (`assets/`) |
 | `api.tf` | HTTP API con CORS, autorizador JWT de Cognito, rutas `/kv/{key}`, tope de tráfico |
 | `lambda.tf` | Lambda `sintonia-kv` (Node 24, arm64), logs 14 días, IAM mínimo |
 | `cost.tf` | AWS Budgets mensual (aviso al 80 % real y 100 % previsto) y grupo de EventBridge Scheduler |

@@ -3,6 +3,7 @@ import { useApp, type CustomCard } from '../state'
 import { experiences, recipes, roles } from '../content/catalog'
 import { allowed, pick } from '../logic/rules'
 import { usePersisted } from '../store/usePersisted'
+import { authEnabled, logout } from '../auth/cognito'
 
 type Sub = 'citas' | 'mazos' | 'boveda' | 'recetas'
 
@@ -241,6 +242,11 @@ export default function More({ onReset }: { onReset: () => void }) {
       {sub === 'mazos' && <Decks />}
       {sub === 'boveda' && <Vault />}
       {sub === 'recetas' && <Recipes />}
+      {authEnabled && (
+        <button className="link" style={{ alignSelf: 'center', marginTop: 10 }} onClick={logout}>
+          Cerrar sesión
+        </button>
+      )}
       <button
         className="link danger"
         onClick={() => {

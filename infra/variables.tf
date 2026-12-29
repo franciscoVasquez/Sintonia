@@ -4,6 +4,18 @@ variable "region" {
   default     = "eu-south-2"
 }
 
+variable "aws_account_id" {
+  description = "Única cuenta donde Terraform puede desplegar (cuenta personal)."
+  type        = string
+  default     = "854907117229"
+}
+
+variable "aws_profile" {
+  description = "Perfil de ~/.aws a usar. null = cadena por defecto (variables de entorno, [default]...)."
+  type        = string
+  default     = null
+}
+
 variable "name" {
   description = "Prefijo de nombres de recursos."
   type        = string

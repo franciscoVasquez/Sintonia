@@ -36,6 +36,9 @@ resource "aws_cognito_user_pool" "main" {
 resource "aws_cognito_user_pool_domain" "main" {
   domain       = var.cognito_domain_prefix
   user_pool_id = aws_cognito_user_pool.main.id
+
+  # 2 = managed login (diseño propio y español con ?lang=es). Incluido en el plan Essentials.
+  managed_login_version = 2
 }
 
 # Cliente público para la SPA: sin secreto, código de autorización + PKCE.

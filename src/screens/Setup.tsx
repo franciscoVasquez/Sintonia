@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Couple } from '../state'
+import { authEnabled } from '../auth/cognito'
 
 export default function Setup({ onDone }: { onDone: (c: Couple) => void }) {
   const [a, setA] = useState('')
@@ -25,7 +26,7 @@ export default function Setup({ onDone }: { onDone: (c: Couple) => void }) {
         Empezar
       </button>
       <p className="fine">
-        Todo se guarda solo en este dispositivo. Contenido para adultos que participan de forma voluntaria; cualquiera
+        {authEnabled ? 'Se guarda en tu cuenta privada.' : 'Todo se guarda solo en este dispositivo.'} Contenido para adultos que participan de forma voluntaria; cualquiera
         puede parar en cualquier momento.
       </p>
     </div>

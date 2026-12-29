@@ -1,3 +1,5 @@
+import { authEnabled, getToken, login } from '../auth/cognito'
+
 // Capa de datos intercambiable.
 //  - Fase 1 (GitHub Pages): LocalStore → localStorage del dispositivo.
 //  - Fase 2 (AWS): ApiStore → API Gateway + Lambda + DynamoDB, con Cognito.
@@ -39,6 +41,10 @@ export class ApiStore implements KeyValueStore {
       body: body === undefined ? undefined : JSON.stringify(body),
     })
     if (res.status === 404) return undefined
+    if (res.status === 401) {
+      await login() // token rechazado (revocado o de otro pool): volver a entrar
+      throw new Error('API 401')
+    }
     if (!res.ok) throw new Error(`API ${res.status}`)
     return res.status === 204 ? undefined : res.json()
   }
@@ -55,6 +61,15 @@ export class ApiStore implements KeyValueStore {
 
 const apiUrl = import.meta.env.VITE_API_URL as string | undefined
 
-export const store: KeyValueStore = apiUrl
-  ? new ApiStore(apiUrl, async () => '') // TODO fase AWS: token de Cognito
-  : new LocalStore()
+/** Token de Cognito; si no hay sesión válida, manda a la pantalla de login. */
+async function token() {
+  try {
+    return await getToken()
+  } catch (e) {
+    await login()
+    throw e
+  }
+}
+
+export const store: KeyValueStore =
+  apiUrl && authEnabled ? new ApiStore(apiUrl, token) : new LocalStore()

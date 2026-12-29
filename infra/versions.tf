@@ -24,7 +24,11 @@ terraform {
 }
 
 provider "aws" {
-  region = var.region
+  region  = var.region
+  profile = var.aws_profile
+
+  # Seguro contra despliegues en otra cuenta (en este PC hay perfiles de trabajo).
+  allowed_account_ids = [var.aws_account_id]
 
   default_tags {
     tags = {
