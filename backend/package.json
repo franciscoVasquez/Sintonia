@@ -1,0 +1,20 @@
+{
+  "name": "sintonia-backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/kv.ts --bundle --platform=node --target=node24 --format=esm --external:@aws-sdk/* --outfile=dist/kv/index.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.166",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "typescript": "~7.0.2"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1198.0",
+    "@aws-sdk/lib-dynamodb": "^3.1198.0"
+  }
+}

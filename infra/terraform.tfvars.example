@@ -1,0 +1,6 @@
+# Copiar a terraform.tfvars (ignorado por git) y rellenar.
+budget_emails = ["tu-correo@example.com"]
+
+# Opcionales:
+# budget_limit_usd      = 5
+# cognito_domain_prefix = "sintonia-pareja"

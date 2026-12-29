@@ -29,6 +29,8 @@ Contenido para adultos que participan voluntariamente: tono sensual y elegante, 
 ## Siguiente paso (pendiente)
 Backend en AWS manteniendo la web en GitHub Pages, para usar la app en dos móviles:
 Cognito + API Gateway (HTTP API) + Lambda + DynamoDB (single-table) + EventBridge Scheduler, con Terraform en `infra/`.
-Decisiones abiertas: región (`eu-south-2` o `eu-west-1`) y lenguaje del backend (TypeScript o .NET 8).
+Decidido: región `eu-south-2` y backend en TypeScript (`backend/`, esbuild → `backend/dist/`).
+Hecho: Terraform base en `infra/` (DynamoDB, Cognito, HTTP API + JWT, Lambda `/kv/{key}`, Budgets);
+sin aplicar todavía. Falta: aplicar, login Cognito en el frontend (`token()` de `ApiStore`), `VITE_API_URL`.
 Costes: sin alarmas de CloudWatch (la cuenta ya está cerca del límite gratuito de 10); alerta de coste con
 AWS Budgets sin acciones; logs de Lambda con retención de 14 días; todo etiquetado `project=sintonia`.
