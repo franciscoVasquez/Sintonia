@@ -5,6 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a0f14" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Sintonía" />
     <meta name="robots" content="noindex" />
     <title>Sintonía · Conexión e intimidad en pareja</title>
     <meta name="claude:search" content="App web para parejas con rituales diarios, una ruleta de verdad o reto por elementos, temporizadores de respiración y una matriz de deseos con coincidencias secretas. Tema oscuro en tonos vino y dorado, navegación inferior por pestañas." />
@@ -12,5 +18,11 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      // PWA: solo en producción, para no cachear el servidor de desarrollo.
+      if ('serviceWorker' in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+        addEventListener('load', () => navigator.serviceWorker.register('./sw.js'))
+      }
+    </script>
   </body>
 </html>

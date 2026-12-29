@@ -30,6 +30,16 @@ npx vitest run     # tests de reglas (paridad, bloqueos, coincidencias)
 npm run build      # genera dist/
 ```
 
+## Instalar en el móvil (PWA)
+
+Abre https://franciscovasquez.github.io/Sintonia/ y:
+- **Android (Chrome):** menú ⋮ › *Instalar aplicación* (o *Añadir a pantalla de inicio*).
+- **iPhone (Safari):** botón Compartir › *Añadir a pantalla de inicio*.
+
+Se abre a pantalla completa con su icono y funciona sin conexión con la última versión descargada.
+`public/sw.js` nunca guarda en caché la API ni el login de Cognito. Para forzar que los móviles
+descarguen todo de nuevo tras un cambio grande, sube `VERSION` en `public/sw.js`.
+
 ## Publicar en GitHub Pages
 
 1. Crea el repo en GitHub y sube este proyecto a `main`.
