@@ -30,7 +30,10 @@ Contenido para adultos que participan voluntariamente: tono sensual y elegante, 
 Backend en AWS manteniendo la web en GitHub Pages, para usar la app en dos móviles:
 Cognito + API Gateway (HTTP API) + Lambda + DynamoDB (single-table) + EventBridge Scheduler, con Terraform en `infra/`.
 Decidido: región `eu-south-2` y backend en TypeScript (`backend/`, esbuild → `backend/dist/`).
-Hecho: Terraform base en `infra/` (DynamoDB, Cognito, HTTP API + JWT, Lambda `/kv/{key}`, Budgets);
-sin aplicar todavía. Falta: aplicar, login Cognito en el frontend (`token()` de `ApiStore`), `VITE_API_URL`.
+Hecho y desplegado (cuenta 854907117229, Terraform bloqueado a ella): DynamoDB, Cognito con login propio
+(managed login en español, `infra/branding.tf`), HTTP API + JWT, Lambda `/kv/{key}`, presupuesto `sintonia-monthly`.
+Estado de Terraform en S3 (`sintonia-tfstate-854907117229`). Frontend con login Cognito (`src/auth/`) y subida
+única de datos locales; variables `VITE_*` como variables del repo de GitHub. Usuarios: los dos de la pareja.
+Falta: matching de la Matriz en servidor, datos compartidos de pareja, mazos programados y push.
 Costes: sin alarmas de CloudWatch (la cuenta ya está cerca del límite gratuito de 10); alerta de coste con
 AWS Budgets sin acciones; logs de Lambda con retención de 14 días; todo etiquetado `project=sintonia`.

@@ -30,5 +30,7 @@ aws cognito-idp admin-create-user --region eu-south-2 \
 ```
 
 ## Notas
-- Estado local (`terraform.tfstate`, ignorado por git). Pasar al backend S3 de `versions.tf` antes de desplegar desde CI.
+- Estado remoto en S3: `s3://sintonia-tfstate-854907117229/sintonia/terraform.tfstate` (versionado, cifrado,
+  acceso público bloqueado, solo TLS, versiones antiguas a los 90 días; bloqueo con `use_lockfile`).
+  El bucket se creó aparte (no lo gestiona este Terraform) para no depender de sí mismo.
 - Sin alarmas de CloudWatch a propósito (la cuenta está cerca del límite gratuito).

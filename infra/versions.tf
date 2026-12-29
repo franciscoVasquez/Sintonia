@@ -12,15 +12,16 @@ terraform {
     }
   }
 
-  # Estado local por ahora (no se sube a git). Cuando haya despliegue desde GitHub Actions,
-  # pasar a S3 con bloqueo nativo:
-  # backend "s3" {
-  #   bucket       = "sintonia-tfstate-<cuenta>"
-  #   key          = "sintonia/terraform.tfstate"
-  #   region       = "eu-south-2"
-  #   use_lockfile = true
-  #   encrypt      = true
-  # }
+  # Estado en S3 con bloqueo nativo (use_lockfile). El bucket se creó aparte (bootstrap),
+  # con versionado, cifrado, acceso público bloqueado y solo TLS; ver infra/README.md.
+  # El perfil local se toma de la cadena por defecto (aws login), igual que el provider.
+  backend "s3" {
+    bucket       = "sintonia-tfstate-854907117229"
+    key          = "sintonia/terraform.tfstate"
+    region       = "eu-south-2"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {
