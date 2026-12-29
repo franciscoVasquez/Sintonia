@@ -3,6 +3,7 @@
 // - Ficheros con hash de Vite (assets/*): caché primero (nunca cambian de contenido).
 // - Fuentes de Google: caché con actualización en segundo plano.
 // - La API (execute-api) y el login (amazoncognito.com) NUNCA se guardan: datos íntimos y tokens.
+// - Avisos push de los mazos programados: solo «Tienes una sorpresa de…», nunca el contenido.
 const VERSION = 'v1'
 const PAGES = `sintonia-pages-${VERSION}`
 const ASSETS = `sintonia-assets-${VERSION}`
@@ -78,3 +79,40 @@ async function staleWhileRevalidate(req, name) {
     .catch(() => hit)
   return hit ?? fresh
 }
+
+// ── Avisos push ──────────────────────────────────────────────────────────────
+self.addEventListener('push', (event) => {
+  let data = {}
+  try {
+    data = event.data ? event.data.json() : {}
+  } catch {
+    // aviso sin datos legibles: texto genérico
+  }
+  // Safari exige mostrar una notificación por cada push recibido.
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'Sintonía', {
+      body: data.body || 'Tienes una sorpresa esperándote',
+      tag: data.tag || 'sintonia',
+      icon: './icon-192.png',
+      badge: './icon-192.png',
+      data: { url: data.url || './' },
+    }),
+  )
+})
+
+// Al tocar el aviso: abrir la app (o traer la que ya está abierta) en «Hoy».
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const url = new URL(event.notification.data?.url || './', self.registration.scope).href
+  event.waitUntil(
+    (async () => {
+      const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+      const open = all.find((c) => c.url.startsWith(self.registration.scope))
+      if (open) {
+        open.postMessage({ type: 'open-tab', tab: 'hoy' })
+        return open.focus()
+      }
+      return self.clients.openWindow(url)
+    })(),
+  )
+})

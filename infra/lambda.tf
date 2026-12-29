@@ -44,6 +44,33 @@ data "aws_iam_policy_document" "kv" {
       values   = ["USER#*", "COUPLE#*", "CODE#*"]
     }
   }
+
+  # Claves VAPID de Web Push: la Lambda las crea la primera vez (sin sobrescribir) y las lee.
+  # Solo este parámetro. SecureString con la clave gestionada aws/ssm (su política ya permite
+  # cifrar y descifrar vía SSM dentro de la cuenta).
+  statement {
+    sid       = "VapidParam"
+    actions   = ["ssm:GetParameter", "ssm:PutParameter", "ssm:AddTagsToResource"]
+    resources = [local.vapid_param_arn]
+  }
+
+  # Avisos de tarjetas: schedules de un solo uso, solo dentro del grupo sintonia-cards.
+  statement {
+    sid       = "CardSchedules"
+    actions   = ["scheduler:CreateSchedule", "scheduler:UpdateSchedule", "scheduler:DeleteSchedule"]
+    resources = ["arn:aws:scheduler:${var.region}:${var.aws_account_id}:schedule/${aws_scheduler_schedule_group.cards.name}/*"]
+  }
+
+  statement {
+    sid       = "PassSchedulerRole"
+    actions   = ["iam:PassRole"]
+    resources = [aws_iam_role.scheduler.arn]
+    condition {
+      test     = "StringEquals"
+      variable = "iam:PassedToService"
+      values   = ["scheduler.amazonaws.com"]
+    }
+  }
 }
 
 resource "aws_iam_role_policy" "kv" {
@@ -61,11 +88,15 @@ resource "aws_lambda_function" "kv" {
   filename         = data.archive_file.kv.output_path
   source_code_hash = data.archive_file.kv.output_base64sha256
   memory_size      = 256
-  timeout          = 5
+  timeout          = 10 # el disparo de una tarjeta envía varios push
 
   environment {
     variables = {
-      TABLE_NAME = aws_dynamodb_table.main.name
+      TABLE_NAME         = aws_dynamodb_table.main.name
+      VAPID_PARAM        = local.vapid_param_name
+      VAPID_SUBJECT      = var.app_urls[0]
+      SCHEDULE_GROUP     = aws_scheduler_schedule_group.cards.name
+      SCHEDULER_ROLE_ARN = aws_iam_role.scheduler.arn
     }
   }
 

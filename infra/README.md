@@ -10,6 +10,7 @@ Región `eu-south-2`. Todo etiquetado `project=sintonia`. La web sigue en GitHub
 | `api.tf` | HTTP API con CORS, autorizador JWT de Cognito, rutas `/kv/{key}`, tope de tráfico |
 | `lambda.tf` | Lambda `sintonia-kv` (Node 24, arm64), logs 14 días, IAM mínimo |
 | `cost.tf` | AWS Budgets mensual (aviso al 80 % real y 100 % previsto) y grupo de EventBridge Scheduler |
+| `push.tf` | Avisos push de los mazos: rol con el que Scheduler invoca la Lambda; parámetro SSM de las claves VAPID |
 
 ## Desplegar
 
@@ -34,3 +35,6 @@ aws cognito-idp admin-create-user --region eu-south-2 \
   acceso público bloqueado, solo TLS, versiones antiguas a los 90 días; bloqueo con `use_lockfile`).
   El bucket se creó aparte (no lo gestiona este Terraform) para no depender de sí mismo.
 - Sin alarmas de CloudWatch a propósito (la cuenta está cerca del límite gratuito).
+- Claves VAPID (Web Push): SecureString `/sintonia/vapid` en SSM, creada por la Lambda la primera vez que alguien
+  activa los avisos. No la gestiona Terraform (así la privada no está en el estado). Si se borra, la Lambda crea
+  otro par y cada móvil tiene que volver a pulsar «Activar avisos».

@@ -6,6 +6,10 @@
 //   POST /couples/join { code }      se une a la pareja del código
 //   GET  /couple/matrix              ¿quién ha respondido la Matriz? (nunca el contenido)
 //   PUT  /couple/matrix { positives } mis Sí/Curioso; si ya respondieron los dos, actualiza el muro
+//   GET  /push/key                   clave pública VAPID para suscribirse a avisos
+//   PUT/DELETE /me/push              guarda / quita la suscripción push de este dispositivo
+//   POST/DELETE /couple/cards/{id}/schedule  programa / anula el aviso de una tarjeta del mazo
+// Además la invoca EventBridge Scheduler con un CardReleaseEvent (sin routeKey) a la hora de cada tarjeta.
 // La identidad sale SIEMPRE del `sub` del JWT; nunca de la URL ni del cuerpo.
 import { randomBytes, randomUUID } from 'node:crypto'
 import { DynamoDBClient, TransactionCanceledException } from '@aws-sdk/client-dynamodb'
@@ -16,7 +20,7 @@ import {
   PutCommand,
   TransactWriteCommand,
 } from '@aws-sdk/lib-dynamodb'
-import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2 } from 'aws-lambda'
+import type { APIGatewayProxyEventV2WithJWTAuthorizer, APIGatewayProxyResultV2, Context } from 'aws-lambda'
 import { checkBody, itemKey, parseKey } from './kvCore.ts'
 import {
   MAX_MEMBERS,
@@ -30,6 +34,8 @@ import {
   userCoupleKey,
 } from './coupleCore.ts'
 import { parsePositives, userMatrixKey, wall } from './matrixCore.ts'
+import { isCardRelease, parseCardId, parseSubscription, releaseTime } from './pushCore.ts'
+import { publicKey, releaseCard, scheduleCard, subscribe, unscheduleCard, unsubscribe } from './push.ts'
 
 const TABLE = process.env.TABLE_NAME!
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -213,7 +219,56 @@ async function kv(method: string, Key: { pk: string; sk: string }, ev: Ev): Prom
   }
 }
 
-export async function handler(event: Ev): Promise<Res> {
+/** Cuerpo JSON ya validado, o la respuesta de error. */
+function bodyOf(ev: Ev): { ok: true; value: unknown } | { ok: false; res: Res } {
+  const body = checkBody(ev.body, ev.isBase64Encoded)
+  return body.ok ? { ok: true, value: JSON.parse(body.json) } : { ok: false, res: json(body.status, { message: body.message }) }
+}
+
+async function mePush(sub: string, method: string, ev: Ev): Promise<Res> {
+  const body = bodyOf(ev)
+  if (!body.ok) return body.res
+  if (method === 'DELETE') {
+    const endpoint = (body.value as { endpoint?: unknown } | null)?.endpoint
+    if (typeof endpoint !== 'string') return json(400, { message: 'Falta el dispositivo' })
+    await unsubscribe(db, TABLE, sub, endpoint)
+    return json(204)
+  }
+  const parsed = parseSubscription(body.value)
+  if (!parsed.ok) return json(400, { message: parsed.message })
+  await subscribe(db, TABLE, sub, parsed.sub)
+  return json(204)
+}
+
+async function cardSchedule(sub: string, coupleId: string, method: string, ev: Ev, selfArn: string): Promise<Res> {
+  const cardId = parseCardId(ev.pathParameters?.id)
+  if (!cardId) return json(400, { message: 'Tarjeta no válida' })
+  if (method === 'DELETE') {
+    await unscheduleCard(coupleId, cardId)
+    return json(204)
+  }
+  const body = bodyOf(ev)
+  if (!body.ok) return body.res
+  const when = releaseTime(body.value, new Date())
+  if (!when.ok) return json(400, { message: when.message })
+  if (when.at) await scheduleCard(coupleId, cardId, sub, when.at, selfArn)
+  return json(200, { scheduled: when.at?.toISOString() ?? null })
+}
+
+export async function handler(event: Ev | unknown, context?: Context): Promise<Res | object> {
+  // Disparo de EventBridge Scheduler (no pasa por API Gateway ni lleva JWT).
+  if (isCardRelease(event)) {
+    try {
+      return await releaseCard(db, TABLE, event)
+    } catch (err) {
+      console.error(JSON.stringify({ msg: 'release error', error: (err as Error).name }))
+      throw err // Scheduler reintenta
+    }
+  }
+  return http(event as Ev, context)
+}
+
+async function http(event: Ev, context?: Context): Promise<Res> {
   const sub = event.requestContext.authorizer?.jwt?.claims?.sub
   if (typeof sub !== 'string' || sub === '') return json(401, { message: 'No autorizado' })
 
@@ -239,6 +294,15 @@ export async function handler(event: Ev): Promise<Res> {
         if (!coupleId) return json(409, { message: 'Sin pareja' })
         if (method === 'PUT') return await putMatrix(sub, coupleId, event)
         return json(200, (await matrixStatus(sub, coupleId)).status)
+      }
+      case '/push/key':
+        return json(200, { publicKey: await publicKey() })
+      case '/me/push':
+        return await mePush(sub, method, event)
+      case '/couple/cards/{id}/schedule': {
+        const coupleId = await myCoupleId(sub)
+        if (!coupleId) return json(409, { message: 'Sin pareja' })
+        return await cardSchedule(sub, coupleId, method, event, context?.invokedFunctionArn ?? '')
       }
       case '/couple':
         return await getCouple(sub)

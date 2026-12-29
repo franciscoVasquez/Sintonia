@@ -40,6 +40,13 @@ Pareja (desplegado en AWS): emparejamiento por código (`POST /couples`,
 Matriz en servidor (desplegado): con pareja, cada uno envía solo sus Sí/Curioso a `PUT /couple/matrix`
 (los «No» no salen del móvil); el servidor guarda esa lista en USER#<sub> MATRIX y escribe solo la intersección
 en la clave compartida `matches`. Respuestas completas cifradas con PIN en la clave privada `matrix-mine`.
-Falta: mazos programados, push y salir de una pareja.
+Avisos push de los mazos (`backend/src/push*.ts`, `src/push/`, `infra/push.tf`): Web Push con VAPID; la Lambda
+crea las claves en SSM SecureString `/sintonia/vapid` (no en git ni en el estado) y el frontend pide la pública a
+`GET /push/key`. «Activar avisos» en Más › Mazos → `PUT/DELETE /me/push` (USER#<sub> PUSH, hasta 5 dispositivos;
+en iPhone solo con la PWA instalada). Al crear/borrar una tarjeta → `POST/DELETE /couple/cards/{id}/schedule`:
+schedule `at(...)` de un solo uso en `sintonia-cards` que invoca la misma Lambda (evento `card-release`); esta
+relee `cards` (si se borró o ya se vio, no avisa) y manda «Tienes una sorpresa de <nombre>» al otro miembro,
+nunca el texto. 404/410 borran la suscripción. `public/sw.js` maneja `push` y `notificationclick` (abre «Hoy»).
+Falta: notas por geolocalización y salir de una pareja.
 Costes: sin alarmas de CloudWatch (la cuenta ya está cerca del límite gratuito de 10); alerta de coste con
 AWS Budgets sin acciones; logs de Lambda con retención de 14 días; todo etiquetado `project=sintonia`.

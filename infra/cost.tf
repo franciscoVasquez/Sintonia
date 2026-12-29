@@ -34,7 +34,7 @@ resource "aws_budgets_budget" "monthly" {
   }
 }
 
-# Grupo para los mazos programados (fase siguiente). Sin coste mientras no haya schedules.
+# Grupo de los avisos de los mazos programados (ver push.tf). Scheduler: 14 M invocaciones/mes gratis.
 resource "aws_scheduler_schedule_group" "cards" {
   name = "${var.name}-cards"
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useApp, type CustomCard } from '../state'
 import { experiences, recipes, roles } from '../content/catalog'
 import { allowed, pick } from '../logic/rules'
@@ -6,6 +6,8 @@ import { usePersisted } from '../store/usePersisted'
 import { authEnabled, logout } from '../auth/cognito'
 import { isCoupled } from '../store/store'
 import { PAIR_SKIP_KEY } from '../auth/AuthGate'
+import { currentPushState, disablePush, enablePush, scheduleCardPush, unscheduleCardPush } from '../push/push'
+import type { PushState } from '../push/pushState'
 
 type Sub = 'citas' | 'mazos' | 'boveda' | 'recetas'
 
@@ -53,14 +55,58 @@ function Dates() {
   )
 }
 
+const pushCopy: Record<Exclude<PushState, 'unavailable'>, string> = {
+  on: 'Este móvil recibirá un aviso cuando se libere una sorpresa de tu pareja. El aviso nunca muestra el contenido.',
+  off: 'Recibe un aviso discreto («Tienes una sorpresa de…») cuando tu pareja libere una tarjeta, aunque la app esté cerrada.',
+  'needs-install':
+    'En iPhone los avisos solo funcionan con Sintonía en la pantalla de inicio: pulsa Compartir › «Añadir a pantalla de inicio» y ábrela desde allí.',
+  denied: 'Las notificaciones están bloqueadas para Sintonía. Actívalas en los ajustes del navegador o del móvil.',
+  unsupported: 'Este navegador no admite avisos push.',
+}
+
+function PushToggle() {
+  const [state, setState] = useState<PushState>()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string>()
+  useEffect(() => {
+    void currentPushState().then(setState)
+  }, [])
+  if (!state || state === 'unavailable') return null
+  const toggle = async () => {
+    setBusy(true)
+    setErr(undefined)
+    try {
+      setState(await (state === 'on' ? disablePush() : enablePush()))
+    } catch (e) {
+      setErr((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <div className="card">
+      <p className="eyebrow">Avisos en este móvil</p>
+      <p className="muted">{pushCopy[state]}</p>
+      {(state === 'on' || state === 'off') && (
+        <button className={state === 'on' ? 'ghost' : 'primary'} disabled={busy} onClick={() => void toggle()}>
+          {busy ? 'Un momento…' : state === 'on' ? 'Desactivar avisos' : 'Activar avisos'}
+        </button>
+      )}
+      {err && <p className="err">{err}</p>}
+    </div>
+  )
+}
+
 function Decks() {
   const { couple } = useApp()
   const [cards, setCards] = usePersisted<CustomCard[]>('cards', [])
   const [from, setFrom] = useState<'a' | 'b'>('a')
   const [text, setText] = useState('')
   const [when, setWhen] = useState('')
+  const [warn, setWarn] = useState<string>()
   return (
     <div className="stack">
+      <PushToggle />
       <div className="card">
         <p className="eyebrow">Crear reto o mensaje sorpresa</p>
         <div className="seg">
@@ -79,17 +125,21 @@ function Decks() {
           className="primary"
           disabled={!text.trim() || !when}
           onClick={() => {
-            setCards((prev) => [
-              ...prev,
-              { id: crypto.randomUUID(), from, text: text.trim(), releaseAt: new Date(when).toISOString() },
-            ])
+            const card: CustomCard = { id: crypto.randomUUID(), from, text: text.trim(), releaseAt: new Date(when).toISOString() }
+            setCards((prev) => [...prev, card])
             setText('')
             setWhen('')
+            setWarn(undefined)
+            // La tarjeta ya está guardada; si falla el aviso, igualmente aparecerá en «Hoy».
+            scheduleCardPush(card).catch(() => setWarn('Tarjeta guardada, pero no se pudo programar el aviso al otro móvil.'))
           }}
         >
           Programar
         </button>
-        <p className="fine">Aparecerá en «Hoy» a la hora indicada. Las notificaciones push y por geolocalización llegan con la fase AWS.</p>
+        {warn && <p className="err">{warn}</p>}
+        <p className="fine">
+          Aparecerá en «Hoy» a la hora indicada{isCoupled() ? ' y el móvil de tu pareja recibirá un aviso si los tiene activados' : ''}.
+        </p>
       </div>
       {cards
         .filter((c) => !c.seen)
@@ -99,7 +149,14 @@ function Decks() {
               De {couple[c.from]} · {new Date(c.releaseAt).toLocaleString('es-ES', { dateStyle: 'short', timeStyle: 'short' })}
             </span>
             <p className="muted">{new Date(c.releaseAt) > new Date() ? '🔒 Contenido oculto hasta su hora' : c.text}</p>
-            <button className="link" onClick={() => setCards((p) => p.filter((x) => x.id !== c.id))}>
+            <button
+              className="link"
+              onClick={() => {
+                setCards((p) => p.filter((x) => x.id !== c.id))
+                // Si fallara, el aviso no sale igualmente: el servidor comprueba que la tarjeta sigue ahí.
+                unscheduleCardPush(c.id).catch(() => {})
+              }}
+            >
               eliminar
             </button>
           </div>

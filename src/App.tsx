@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Ctx, type Couple } from './state'
 import { usePersisted } from './store/usePersisted'
 import { deepUnlocked, parity, weekKey } from './logic/rules'
@@ -26,6 +26,16 @@ export default function App() {
   const week = weekKey(new Date())
   const [prep, setPrep] = usePersisted<Record<string, string[]>>('prep', {})
   const [tab, setTab] = useState<Tab>('hoy')
+
+  // Al tocar un aviso push con la app ya abierta, el service worker pide ir a «Hoy».
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMessage = (e: MessageEvent<{ type?: string; tab?: Tab }>) => {
+      if (e.data?.type === 'open-tab' && e.data.tab && tabs.some((t) => t.id === e.data.tab)) setTab(e.data.tab)
+    }
+    navigator.serviceWorker.addEventListener('message', onMessage)
+    return () => navigator.serviceWorker.removeEventListener('message', onMessage)
+  }, [])
 
   const donePrompts = prep[week] ?? []
   // Solo cuentan como "preparación" los pasos de etapas no profundas (lun–jue).
