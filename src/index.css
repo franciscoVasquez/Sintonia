@@ -107,6 +107,12 @@ input[type='range'] { padding: 0; accent-color: var(--rose); background: none; b
 .el-tierra { border-color: var(--earth); }
 .el-fuego { border-color: var(--fire); }
 .el-agua { border-color: var(--water); }
+/* Botón de la última tirada (Girar/Verdad/Reto o elemento). */
+.modes button.on { background: linear-gradient(135deg, var(--rose), #b93a5b); border-color: transparent; font-weight: 600; color: #fff; }
+.el.on { border-width: 2px; }
+.el-tierra.on { background: color-mix(in srgb, var(--earth) 28%, transparent); }
+.el-fuego.on { background: color-mix(in srgb, var(--fire) 28%, transparent); }
+.el-agua.on { background: color-mix(in srgb, var(--water) 28%, transparent); }
 .result { animation: pop .35s ease; }
 @keyframes pop { from { transform: scale(.96); opacity: 0; } }
 

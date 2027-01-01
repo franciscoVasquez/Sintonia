@@ -12,29 +12,50 @@ const elements: { id: Element; name: string; sub: string }[] = [
   { id: 'agua', name: 'Agua', sub: 'Fluidez y sensibilidad' },
 ]
 
+// Centro de cada sector en la rueda (conic-gradient en index.css, grados en sentido horario desde arriba).
+const sectorCenter: Record<Element, number> = { tierra: 60, fuego: 180, agua: 300 }
+
 type Result = { kind: 'truth'; item: Truth } | { kind: 'dare'; item: Challenge } | { kind: 'none' }
+type Mode = 'any' | 'truth' | 'dare' | Element
+
+/** Siguiente rotación (siempre hacia delante) para que la aguja quede sobre `target`, o al azar si no hay. */
+function nextSpin(current: number, target?: number): number {
+  const base = current + 720
+  if (target === undefined) return base + Math.floor(Math.random() * 360)
+  const jitter = Math.floor(Math.random() * 70) - 35 // no siempre en el centro exacto
+  const want = (((360 - target - jitter) % 360) + 360) % 360
+  return base + ((want - (base % 360) + 360) % 360)
+}
 
 export default function Wheel() {
   const { parity, unlocked } = useApp()
   const [res, setRes] = useState<Result | null>(null)
   const [spin, setSpin] = useState(0)
+  const [mode, setMode] = useState<Mode | null>(null)
 
   // Intensidad 4+ también respeta la Pausa Tántrica.
   const ok = (i: number) => allowed(i as never, parity) && (i < 4 || unlocked)
 
-  const roll = (mode: 'truth' | 'dare' | 'any', el?: Element) => {
-    setSpin((s) => s + 720 + Math.floor(Math.random() * 360))
-    const kind = mode === 'any' ? (Math.random() < 0.5 ? 'truth' : 'dare') : mode
-    window.setTimeout(() => {
-      if (kind === 'truth') {
-        const t = pick(truths.filter((t) => ok(t.intensity)))
-        setRes(t ? { kind: 'truth', item: t } : { kind: 'none' })
-      } else {
-        const c = pick(challenges.filter((c) => ok(c.intensity) && (!el || c.element === el)))
-        setRes(c ? { kind: 'dare', item: c } : { kind: 'none' })
-      }
-    }, 900)
+  const roll = (m: Mode) => {
+    setMode(m)
+    const el = m === 'tierra' || m === 'fuego' || m === 'agua' ? m : undefined
+    const kind = m === 'any' ? (Math.random() < 0.5 ? 'truth' : 'dare') : m === 'truth' ? 'truth' : 'dare'
+    let next: Result
+    if (kind === 'truth') {
+      const t = pick(truths.filter((t) => ok(t.intensity)))
+      next = t ? { kind: 'truth', item: t } : { kind: 'none' }
+    } else {
+      const c = pick(challenges.filter((c) => ok(c.intensity) && (!el || c.element === el)))
+      next = c ? { kind: 'dare', item: c } : { kind: 'none' }
+    }
+    // La rueda se detiene en el elemento del reto que ha salido.
+    const target = next.kind === 'dare' ? sectorCenter[next.item.element] : el ? sectorCenter[el] : undefined
+    setSpin((s) => nextSpin(s, target))
+    setRes(null)
+    window.setTimeout(() => setRes(next), 900)
   }
+
+  const on = (m: Mode) => (mode === m ? ' on' : '')
 
   return (
     <section className="stack">
@@ -47,16 +68,20 @@ export default function Wheel() {
         <div className="needle" />
       </div>
 
-      <div className="btnrow">
-        <button className="primary" onClick={() => roll('any')}>
+      <div className="btnrow modes">
+        <button className={'mode' + on('any')} onClick={() => roll('any')}>
           Girar
         </button>
-        <button onClick={() => roll('truth')}>Verdad</button>
-        <button onClick={() => roll('dare')}>Reto</button>
+        <button className={'mode' + on('truth')} onClick={() => roll('truth')}>
+          Verdad
+        </button>
+        <button className={'mode' + on('dare')} onClick={() => roll('dare')}>
+          Reto
+        </button>
       </div>
       <div className="elements">
         {elements.map((e) => (
-          <button key={e.id} className={`el el-${e.id}`} onClick={() => roll('dare', e.id)}>
+          <button key={e.id} className={`el el-${e.id}${on(e.id)}`} onClick={() => roll(e.id)}>
             <b>{e.name}</b>
             <small>{e.sub}</small>
           </button>
@@ -81,7 +106,11 @@ export default function Wheel() {
       )}
       {res?.kind === 'none' && (
         <div className="card result">
-          <p>No hay retos de este elemento para vuestro nivel actual. Subid el nivel o probad otro elemento.</p>
+          <p>
+            {mode === 'truth'
+              ? 'No hay verdades para vuestro nivel actual. Subid el nivel.'
+              : 'No hay retos de este elemento para vuestro nivel actual. Subid el nivel o probad otro elemento.'}
+          </p>
         </div>
       )}
 
