@@ -73,6 +73,18 @@ export const challenges: Challenge[] = [
   { id: 'w1', element: 'agua', intensity: 1, minutes: 5, title: 'Yemas', text: 'Contacto hiper-consciente solo con la yema de los dedos por brazos y rostro durante 5 minutos continuos.' },
   { id: 'w2', element: 'agua', intensity: 2, minutes: 5, title: 'Seda', text: 'Recorrer la piel de tu pareja con una tela suave, a la velocidad más lenta posible.' },
   { id: 'w3', element: 'agua', intensity: 4, minutes: 10, title: 'Marea', text: 'Con antifaz, alternad yemas, tela y respiración sobre la piel. Quien recibe guía con palabras.' },
+  { id: 't4', element: 'tierra', intensity: 1, minutes: 5, title: 'Raíces', text: 'Masaje de pies lento, con atención a talones y empeine. Quien recibe solo respira y observa.' },
+  { id: 't5', element: 'tierra', intensity: 2, minutes: 5, title: 'Abrazo largo', text: 'Abrazo de pie, sin moveros, hasta que vuestras respiraciones vayan al mismo ritmo.' },
+  { id: 't6', element: 'tierra', intensity: 4, minutes: 15, title: 'Cuerpo entero', text: 'Masaje de la cabeza a los pies con aceite tibio. Quien recibe marca el ritmo con una palabra: «quédate» o «sigue».' },
+  { id: 't7', element: 'tierra', intensity: 5, minutes: 20, title: 'Templo lento', text: 'Masaje sin prisa y sin meta. Acordad antes dónde sí y dónde no; a mitad, intercambiad los papeles.' },
+  { id: 'f5', element: 'fuego', intensity: 1, minutes: 3, title: 'Mirada', text: 'Tres minutos mirándoos a los ojos en silencio, muy cerca, sin apartar la vista.' },
+  { id: 'f6', element: 'fuego', intensity: 2, minutes: 5, title: 'Casi beso', text: 'Acercad los labios hasta casi rozaros y quedaos ahí. El primero que besa, pierde.' },
+  { id: 'f7', element: 'fuego', intensity: 3, minutes: 10, title: 'Director', text: 'Uno da indicaciones en voz baja sobre dónde y cómo besar; el otro solo obedece. A los 5 minutos, cambiad.' },
+  { id: 'f8', element: 'fuego', intensity: 4, minutes: 10, title: 'Manos quietas', text: 'Quien recibe no puede usar las manos; quien da lo explora con besos lentos por cuello y hombros.' },
+  { id: 'w4', element: 'agua', intensity: 1, minutes: 5, title: 'Pelo', text: 'Peinar o acariciar el pelo de tu pareja con calma, con su cabeza apoyada en tu regazo.' },
+  { id: 'w5', element: 'agua', intensity: 3, minutes: 10, title: 'Dibujos en la piel', text: 'Escribe una palabra con el dedo en su espalda; tiene que adivinarla. Cada acierto, un beso donde elija.' },
+  { id: 'w6', element: 'agua', intensity: 3, minutes: 15, title: 'Baño tibio', text: 'Ducha o baño compartido a media luz; uno enjabona al otro despacio, sin prisa por terminar.' },
+  { id: 'w7', element: 'agua', intensity: 5, minutes: 15, title: 'Corriente', text: 'Con antifaz, quien recibe solo siente aliento, labios y yemas. Pactad antes una palabra para parar.' },
 ]
 
 export const nightTricks = {
